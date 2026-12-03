@@ -1,0 +1,28 @@
+# Whitelist policy: only files required to BUILD and RUN this app are tracked.
+# Ignore every top-level entry first, then un-ignore the essentials.
+/*
+!/.gitignore
+
+# --- Required to install and build ---
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/vite.config.ts
+!/index.html
+
+# --- Server source (bundled by `npm run build:server`) ---
+!/server.ts
+!/server/
+
+# --- Client + shared source (bundled by Vite) ---
+!/src/
+!/shared/
+
+# --- Cloudflare deployment (required to deploy) ---
+!/wrangler.toml
+!/functions/
+
+# --- Not needed to build or run (kept locally, never committed) ---
+# Docs, plans, AI Studio metadata, CI config, env samples, tests, artifacts.
+shared/**/*.test.ts
+server/**/*.test.ts

@@ -1,0 +1,55 @@
+{
+  "name": "react-example",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch server.ts",
+    "start": "cross-env NODE_ENV=production node dist-server/server.js",
+    "build": "npm run build:client && npm run build:server",
+    "build:client": "vite build",
+    "build:server": "esbuild server.ts --bundle --platform=node --format=esm --outfile=dist-server/server.js --packages=external",
+    "preview": "vite preview",
+    "clean": "rimraf dist dist-server",
+    "lint": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test shared/svgEngine.test.ts shared/invariants.test.ts server/validation.test.ts server/normalizeIntent.test.ts server/preflight.test.ts",
+    "test:api": "tsx --test server/api.test.ts",
+    "cf:preview": "npm run build:client && wrangler pages dev dist",
+    "cf:deploy": "npm run build:client && wrangler pages deploy dist"
+  },
+  "dependencies": {
+    "@google/genai": "^2.4.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.0.0",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^8.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/supertest": "^6.0.2",
+    "autoprefixer": "^10.4.21",
+    "cross-env": "^7.0.3",
+    "esbuild": "^0.28.0",
+    "rimraf": "^6.0.1",
+    "supertest": "^7.0.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.0.0"
+  },
+  "overrides": {
+    "ws": "^8.23.0"
+  }
+}

@@ -1,0 +1,6 @@
+# Cloudflare Pages project (Git integration or `npm run cf:deploy`).
+# Rename `name` to match the Pages project you create in the dashboard.
+name = "svg-howlearn"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "./dist"
