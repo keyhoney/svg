@@ -1,11 +1,21 @@
 import { useMemo, useState } from 'react';
+import { renderPrintDiagram } from '../shared/printRender.ts';
+import type { PrintTargetMm } from '../shared/printSpec.ts';
 import type { DiagramSpec, RenderOptions } from '../shared/schema.ts';
 import { renderDiagram } from '../shared/svgEngine.ts';
 import { DiagramViewport } from './components/DiagramViewport.tsx';
 import { InspectorPanel } from './components/InspectorPanel.tsx';
+import { PrintExportPanel } from './components/PrintExportPanel.tsx';
 import { PromptPanel } from './components/PromptPanel.tsx';
 import { TopBar } from './components/TopBar.tsx';
-import { downloadPngFile, downloadSvgFile } from './utils/exportImage.ts';
+import { downloadPngAtSize, downloadPngFile, downloadSvgFile } from './utils/exportImage.ts';
+
+function toSafeName(title: string | undefined): string {
+  const safe = (title || 'math-diagram')
+    .replace(/[^\w가-힣-]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return safe || 'math-diagram';
+}
 
 export default function App() {
   const [prompt, setPrompt] = useState('');
@@ -20,7 +30,9 @@ export default function App() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isPrintExporting, setIsPrintExporting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [printError, setPrintError] = useState<string | null>(null);
 
   const rendered = useMemo(
     () => (diagramSpec ? renderDiagram(diagramSpec, renderOptions) : null),
@@ -64,6 +76,12 @@ export default function App() {
 
       const nextSpec = payload.json as DiagramSpec;
       setDiagramSpec(nextSpec);
+      // Keep the preview toggles aligned with what the generated spec asks for.
+      setRenderOptions((prev) => ({
+        ...prev,
+        ...(nextSpec.showGrid === undefined ? {} : { showGrid: nextSpec.showGrid }),
+        ...(nextSpec.showAxes === undefined ? {} : { showAxes: nextSpec.showAxes }),
+      }));
     } catch {
       setErrorMessage('서버와 연결할 수 없습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.');
     } finally {
@@ -82,10 +100,7 @@ export default function App() {
 
   const handleDownloadSvg = () => {
     if (!rendered || !diagramSpec) return;
-    const safeName = (diagramSpec.title || 'math-diagram')
-      .replace(/[^\w가-힣-]+/g, '-')
-      .replace(/^-|-$/g, '');
-    downloadSvgFile(rendered.svg, `${safeName || 'math-diagram'}.svg`);
+    downloadSvgFile(rendered.svg, `${toSafeName(diagramSpec.title)}.svg`);
   };
 
   const handleDownloadPng = async () => {
@@ -93,16 +108,54 @@ export default function App() {
     setIsExporting(true);
     setErrorMessage(null);
     try {
-      const safeName = (diagramSpec.title || 'math-diagram')
-        .replace(/[^\w가-힣-]+/g, '-')
-        .replace(/^-|-$/g, '');
-      await downloadPngFile(rendered.svg, `${safeName || 'math-diagram'}.png`, 2);
+      await downloadPngFile(rendered.svg, `${toSafeName(diagramSpec.title)}.png`, 2);
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'PNG 저장 중 오류가 발생했습니다.'
       );
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  const handleExportPrintSvg = (target: PrintTargetMm) => {
+    if (!diagramSpec) return;
+    setPrintError(null);
+    try {
+      const print = renderPrintDiagram(diagramSpec, {
+        targetMm: target,
+        showAxes: renderOptions.showAxes,
+      });
+      downloadSvgFile(print.svg, `${toSafeName(diagramSpec.title)}-${target}mm.svg`);
+    } catch (err) {
+      setPrintError(
+        err instanceof Error ? err.message : '인쇄용 SVG를 만들지 못했습니다.'
+      );
+    }
+  };
+
+  const handleExportPrintPng = async (target: PrintTargetMm) => {
+    if (!diagramSpec) return;
+    setIsPrintExporting(true);
+    setPrintError(null);
+    try {
+      const print = renderPrintDiagram(diagramSpec, {
+        targetMm: target,
+        showAxes: renderOptions.showAxes,
+      });
+      await downloadPngAtSize(
+        print.svg,
+        `${toSafeName(diagramSpec.title)}-${target}mm.png`,
+        print.pngWidth,
+        print.pngHeight,
+        'transparent'
+      );
+    } catch (err) {
+      setPrintError(
+        err instanceof Error ? err.message : '인쇄용 PNG를 만들지 못했습니다.'
+      );
+    } finally {
+      setIsPrintExporting(false);
     }
   };
 
@@ -138,6 +191,15 @@ export default function App() {
           onToggleOption={handleToggleOption}
           onDownloadSvg={handleDownloadSvg}
           isLoading={isLoading}
+        />
+
+        <PrintExportPanel
+          spec={diagramSpec}
+          showAxes={Boolean(renderOptions.showAxes)}
+          isExporting={isPrintExporting}
+          errorMessage={printError}
+          onExportSvg={handleExportPrintSvg}
+          onExportPng={handleExportPrintPng}
         />
 
         <InspectorPanel

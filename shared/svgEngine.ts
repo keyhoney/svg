@@ -122,6 +122,31 @@ type Primitive =
   | PrimitiveRightAngle
   | PrimitiveLabel;
 
+export type DiagramPrimitive = Primitive;
+
+/**
+ * Resolved, style-independent scene graph. The screen renderer turns it into a
+ * colourful SVG; the print renderer turns the same geometry into a text-free,
+ * millimetre-based production SVG.
+ */
+export interface DiagramScene {
+  primitives: DiagramPrimitive[];
+  metrics: ComputedShapeMetric[];
+  diagnostics: RenderDiagnostics;
+  bounds: { minX: number; maxX: number; minY: number; maxY: number };
+  viewport: { minX: number; maxX: number; minY: number; maxY: number };
+  showAxes: boolean;
+  showGrid: boolean;
+  hasCoordOrFunc: boolean;
+  explicitXRange: [number, number] | null;
+  explicitYRange: [number, number] | null;
+}
+
+export interface RenderOptionsWithScene extends RenderOptions {
+  /** Internal hook used by the print pipeline to reuse resolved geometry. */
+  onScene?: (scene: DiagramScene) => void;
+}
+
 interface ResolvedShapeContext {
   id: string;
   label?: string;
@@ -470,7 +495,7 @@ function resolveRelationTargets(
 
 export function renderDiagram(
   spec: DiagramSpec,
-  options: RenderOptions = {}
+  options: RenderOptionsWithScene = {}
 ): RenderedDiagram {
   const width = options.width ?? 800;
   const height = options.height ?? 600;
@@ -2340,6 +2365,19 @@ export function renderDiagram(
     })),
     relations: resolveRelationTargets(resolvedRelations, contexts),
   };
+
+  options.onScene?.({
+    primitives,
+    metrics,
+    diagnostics,
+    bounds: { minX, maxX, minY, maxY },
+    viewport: { minX: visMinX, maxX: visMaxX, minY: visMinY, maxY: visMaxY },
+    showAxes,
+    showGrid,
+    hasCoordOrFunc,
+    explicitXRange,
+    explicitYRange,
+  });
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="100%" role="img" aria-label="${escapeXml(spec.title ?? '수학 도형 다이어그램')}">
   ${defs}

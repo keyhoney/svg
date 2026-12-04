@@ -13,7 +13,7 @@
     "clean": "rimraf dist dist-server",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test shared/svgEngine.test.ts shared/invariants.test.ts server/validation.test.ts server/normalizeIntent.test.ts server/preflight.test.ts",
+    "test": "tsx --test shared/svgEngine.test.ts shared/invariants.test.ts shared/printRender.test.ts server/validation.test.ts server/normalizeIntent.test.ts server/preflight.test.ts",
     "test:api": "tsx --test server/api.test.ts",
     "cf:preview": "npm run build:client && wrangler pages dev dist",
     "cf:deploy": "npm run build:client && wrangler pages deploy dist"
